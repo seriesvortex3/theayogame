@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>AYO — Liquid Glass Game</title>
+<link rel="icon" type="image/png" href="favicon.png" />
 <style>
 :root {
   /* Light theme */
@@ -771,6 +772,12 @@ function updateStats() {
   totalAyoEl.textContent = totalAyo;
 }
 
+const AYO_COLORS = [
+  '#ff3b30', '#ff453a', '#ff6b6b', '#ff9ff3', '#feca57',
+  '#ff9ff3', '#54a0ff', '#5f27cd', '#48dbfb', '#1dd1a1',
+  '#ff6b9d', '#c44569', '#f8b195', '#ff6f61', '#ff9aa2'
+];
+
 /* ---------- Spawn AYO overlays — count equals current multiplier ---------- */
 function spawnAYO() {
   for (let m = 0; m < currentMultiplier; m++) {
@@ -785,9 +792,12 @@ function spawnAYO() {
     const endRot = Math.random() * 60 - 30;
     const scale = 0.9 + Math.random() * 0.4;
     const startRot = Math.random() * 40 - 20;
+    const color = AYO_COLORS[Math.floor(Math.random() * AYO_COLORS.length)];
 
     el.style.top = endTop + '%';
     el.style.left = endLeft + '%';
+    el.style.color = color;
+    el.style.textShadow = `0 4px 16px ${color}`;
     el.style.transform = `translate(-50%, 120vh) rotate(${startRot}deg)`;
 
     field.appendChild(el);
@@ -797,11 +807,12 @@ function spawnAYO() {
     el.style.transform = `translate(-50%, -50%) rotate(${endRot}deg) scale(${scale})`;
     el.classList.add('visible');
 
+    // Fade out once they reach their destination (no 1.5s hold)
     setTimeout(() => {
       el.style.opacity = '0';
       el.style.transform = `translate(-50%, -50%) rotate(${endRot}deg) scale(${scale}) translateY(40px)`;
       setTimeout(() => el.remove(), 600);
-    }, 1500);
+    }, 600);
   }
 }
 
