@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>AYO — Liquid Glass Game</title>
+<style>
+:root {
+  /* Light theme */
+  --bg: #f5f5f7;
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.9);
+  --text: #111111;
+  --text-muted: #666666;
+  --accent: #ff3b30;
+  --accent-glow-1: rgba(255, 59, 48, 0.5);
+  --accent-glow-2: rgba(255, 59, 48, 0.6);
+  --accent-glow-3: rgba(255, 59, 48, 0.7);
+  --accent-glow-4: rgba(255, 59, 48, 0.8);
+  --accent-glow-5: rgba(255, 59, 48, 1.0);
+  --shadow: rgba(0, 0, 0, 0.10);
+}
+
+html.dark {
+  /* Dark theme */
+  --bg: #000000;
+  --glass-bg: rgba(28, 28, 30, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --text: #ffffff;
+  --text-muted: #8e8e93;
+  --accent: #ff453a;
+  --accent-glow-1: rgba(255, 69, 58, 0.55);
+  --accent-glow-2: rgba(255, 69, 58, 0.65);
+  --accent-glow-3: rgba(255, 69, 58, 0.75);
+  --accent-glow-4: rgba(255, 69, 58, 0.85);
+  --accent-glow-5: rgba(255, 69, 58, 1.0);
+  --shadow: rgba(0, 0, 0, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background:
+    radial-gradient(circle at 25% 25%, rgba(255, 59, 48, 0.06), transparent 40%),
+    radial-gradient(circle at 75% 75%, rgba(0, 122, 255, 0.06), transparent 40%),
+    var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.5s ease, color 0.3s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 50;
+}
+
+/* ---------- Liquid Glass Toggle (iOS-inspired, cross-browser) ---------- */
+.glass-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 6px 12px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  box-shadow: 0 8px 32px var(--shadow);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.toggle-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+}
+
+.toggle-track {
+  position: relative;
+  width: 52px;
+  height: 28px;
+  background: rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 14px;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+html.dark .toggle-track {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 4px 12px var(--shadow);
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.toggle-input:checked + .toggle-track .toggle-thumb {
+  transform: translateX(24px);
+}
+
+.toggle-input:checked + .toggle-track {
+  background: rgba(255, 255, 255, 0.35);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+html.dark .toggle-input:checked + .toggle-track {
+  background: rgba(255, 255, 255, 0.20);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.toggle-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  user-select: none;
+  white-space: nowrap;
+  transition: color 0.3s ease, opacity 0.3s ease;
+}
+
+.toggle-input:checked + .toggle-track ~ .toggle-label-dark,
+.toggle-input:not(:checked) + .toggle-track ~ .toggle-label-light {
+  color: var(--text);
+  opacity: 1;
+}
+
+.toggle-input:not(:checked) + .toggle-track ~ .toggle-label-dark,
+.toggle-input:checked + .toggle-track ~ .toggle-label-light {
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+
+/* ---------- Main content ---------- */
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  padding: 120px 1rem max(4rem, env(safe-area-inset-bottom));
+}
+
+h1 {
+  font-size: clamp(1.75rem, 6vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  text-align: center;
+  background: linear-gradient(135deg, var(--text), var(--text-muted));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 2px 4px var(--shadow));
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: clamp(0.95rem, 3vw, 1.125rem);
+  text-align: center;
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  border-radius: 16px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 6px 16px var(--shadow);
+}
+
+/* ---------- Stats ---------- */
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 1rem;
+  border-radius: 14px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 6px 16px var(--shadow);
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stat-value {
+  color: var(--text);
+  font-weight: 800;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Button (3x width, thick, always on top, unblockable) ---------- */
+.button-wrap {
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  max-width: none;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.btn-container {
+  display: inline-block;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.btn-container.lvl-1 { transform: scale(1.05); }
+.btn-container.lvl-2 { transform: scale(1.11); }
+.btn-container.lvl-3 { transform: scale(1.17); }
+.btn-container.lvl-4 { transform: scale(1.23); }
+.btn-container.lvl-5 { transform: scale(1.30); }
+
+button.ayo-btn {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: none;
+  height: clamp(70px, 22vw, 120px);
+  background: linear-gradient(135deg, var(--accent), #d70018);
+  border: 8px solid rgba(255, 255, 255, 0.5);
+  border-radius: 9999px;
+  color: #fff;
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  font-weight: 900;
+  letter-spacing: 2px;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 0 70px var(--accent-glow-1), 0 30px 70px var(--shadow);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  text-transform: uppercase;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.ayo-btn:active {
+  transform: scale(0.94);
+  box-shadow: 0 0 40px var(--accent-glow-1), 0 12px 28px var(--shadow);
+}
+
+button.ayo-btn.glow-2 { box-shadow: 0 0 80px var(--accent-glow-2), 0 36px 84px var(--shadow); }
+button.ayo-btn.glow-3 { box-shadow: 0 0 96px var(--accent-glow-3), 0 42px 98px var(--shadow); }
+button.ayo-btn.glow-4 { box-shadow: 0 0 112px var(--accent-glow-4), 0 48px 112px var(--shadow); }
+button.ayo-btn.glow-5 { box-shadow: 0 0 140px var(--accent-glow-5), 0 56px 126px var(--shadow); }
+
+button.ayo-btn.glow-2:active { box-shadow: 0 0 40px var(--accent-glow-2), 0 12px 28px var(--shadow); }
+button.ayo-btn.glow-3:active { box-shadow: 0 0 40px var(--accent-glow-3), 0 12px 28px var(--shadow); }
+button.ayo-btn.glow-4:active { box-shadow: 0 0 40px var(--accent-glow-4), 0 12px 28px var(--shadow); }
+button.ayo-btn.glow-5:active { box-shadow: 0 0 40px var(--accent-glow-5), 0 12px 28px var(--shadow); }
+
+button.ayo-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* ---------- Skills stack (LEFT side, card stack, latest on top, hover fans out) ---------- */
+.skills-stack {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  align-self: flex-start;
+  margin-left: 0;
+  height: calc(110px + var(--stack-count) * 12px);
+  transition: height 0.5s ease;
+}
+
+.skills-stack:hover {
+  height: calc(110px + var(--stack-count) * 88px);
+}
+
+.skill-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: calc(1 + var(--i));
+  transform: translateY(calc(var(--i) * 12px));
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s, opacity 0.3s;
+}
+
+.skills-stack:hover .skill-item {
+  transform: translateY(calc(var(--i) * 86px));
+}
+
+.skill-item {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  opacity: 1;
+  filter: grayscale(0);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+.skill-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.skill-layer {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.skill-name {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.skill-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.skill-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.skill-status {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 10px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.skill-mult {
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: var(--accent);
+}
+
+.skill-empty {
+  align-self: flex-start;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  padding: 0.85rem 1rem;
+}
+
+/* ---------- Floating AYO overlays (BEHIND everything, never block clicks) ---------- */
+#ayoField {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.ayo-overlay {
+  position: absolute;
+  pointer-events: none;
+  padding: 0.5rem 1.2rem;
+  border-radius: 18px;
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  font-weight: 800;
+  color: var(--accent);
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+  user-select: none;
+
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 24px var(--shadow);
+
+  opacity: 0;
+  transition: opacity 0.5s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ayo-overlay.visible {
+  opacity: 1;
+}
+
+/* ---------- Big master achievement popup ---------- */
+#masterPopup {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 2rem;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+#masterPopup.active {
+  display: flex;
+  animation: fadeIn 0.35s ease forwards;
+}
+
+.master-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border);
+  border-radius: 34px;
+  padding: 3rem 2rem;
+  text-align: center;
+  box-shadow: 0 30px 80px var(--shadow);
+  transform: scale(0.85);
+  animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  max-width: 90%;
+  width: 420px;
+}
+
+.master-icon {
+  font-size: 4rem;
+  display: block;
+  margin-bottom: 1.25rem;
+}
+
+.master-card h2 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 0.6rem;
+  letter-spacing: -0.5px;
+}
+
+.master-card p {
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  margin-bottom: 1.75rem;
+}
+
+.master-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 16px;
+  padding: 1rem 2rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 10px 24px var(--accent-glow-1);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  text-transform: uppercase;
+}
+
+.master-btn:active {
+  transform: scale(0.94);
+  box-shadow: 0 4px 12px var(--accent-glow-1);
+}
+
+/* ---------- Small bottom unlock toast (regular skills) ---------- */
+#unlockToast {
+  position: fixed;
+  left: 50%;
+  bottom: 2rem;
+  transform: translateX(-50%) translateY(120px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 60;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+}
+
+#unlockToast.active {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+.toast-content {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 1rem 1.5rem;
+  box-shadow: 0 12px 32px var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 260px;
+}
+
+.toast-icon {
+  font-size: 1.75rem;
+}
+
+.toast-title {
+  font-weight: 800;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.toast-desc {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- Footer ---------- */
+footer {
+  margin-top: auto;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* ---------- Animations ---------- */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popIn {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 480px) {
+  header {
+    padding-top: max(1.25rem, env(safe-area-inset-top));
+  }
+  .glass-toggle {
+    gap: 8px;
+    padding: 5px 10px;
+  }
+  .toggle-track {
+    width: 46px;
+    height: 26px;
+  }
+  .toggle-thumb {
+    width: 22px;
+    height: 22px;
+    top: 2px;
+    left: 2px;
+  }
+  .toggle-input:checked + .toggle-track .toggle-thumb {
+    transform: translateX(20px);
+  }
+  .toggle-label {
+    font-size: 0.75rem;
+  }
+  .stats {
+    gap: 1.25rem;
+  }
+  .stat-value {
+    font-size: 1.1rem;
+  }
+  .button-wrap {
+    width: 100vw;
+    left: 0;
+    transform: none;
+    padding: 0 1rem;
+  }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <label class="glass-toggle" aria-label="Toggle theme" title="Toggle theme">
+    <span class="toggle-label toggle-label-light" style="order: 1">Light Mode</span>
+    <input type="checkbox" class="toggle-input" id="themeToggle" style="order: 2" />
+    <div class="toggle-track" style="order: 3">
+      <div class="toggle-thumb"></div>
+    </div>
+    <span class="toggle-label toggle-label-dark" style="order: 4">Dark Mode</span>
+  </label>
+</header>
+
+<main>
+  <p class="subtitle">Press the giant red button</p>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">Presses</span>
+      <span class="stat-value" id="pressCount">0</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Multiplier</span>
+      <span class="stat-value" id="multiplier">×1</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Total AYO</span>
+      <span class="stat-value" id="totalAyo">0</span>
+    </div>
+  </div>
+
+  <div class="button-wrap">
+    <div class="btn-container" id="btnWrap">
+      <button class="ayo-btn glow-1" id="ayoBtn" aria-label="Press to say AYO">AYO</button>
+    </div>
+  </div>
+
+  <div class="skills-stack" id="skillsList">
+    <!-- unlocked skill cards injected here -->
+  </div>
+</main>
+
+<div id="ayoField"></div>
+
+<!-- Big master achievement popup -->
+<div id="masterPopup" role="dialog" aria-modal="true" aria-label="AYO Master">
+  <div class="master-card">
+    <span class="master-icon">👑</span>
+    <h2 id="masterTitle">YOU'RE THE AYO MASTER</h2>
+    <p id="masterDesc">You've unlocked every skill.</p>
+    <button class="master-btn" id="keepAyoingBtn">Keep Ayoing</button>
+  </div>
+</div>
+
+<!-- Small bottom unlock toast (regular skills) -->
+<div id="unlockToast">
+  <div class="toast-content">
+    <span class="toast-icon">🔓</span>
+    <div class="toast-text">
+      <div class="toast-title" id="toastTitle">SKILL UNLOCKED!</div>
+      <div class="toast-desc" id="toastDesc">New skill acquired</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  &copy; <span id="year"></span> AYO &middot; Liquid Glass Game
+</footer>
+
+<script>
+const btn = document.getElementById('ayoBtn');
+const btnWrap = document.getElementById('btnWrap');
+const field = document.getElementById('ayoField');
+const masterPopup = document.getElementById('masterPopup');
+const keepAyoingBtn = document.getElementById('keepAyoingBtn');
+const unlockToast = document.getElementById('unlockToast');
+const themeToggle = document.getElementById('themeToggle');
+
+const pressCountEl = document.getElementById('pressCount');
+const multiplierEl = document.getElementById('multiplier');
+const totalAyoEl = document.getElementById('totalAyo');
+const skillsListEl = document.getElementById('skillsList');
+
+/* ---------- Game state ---------- */
+let pressCount = 0;
+let totalAyo = 0;
+let currentMultiplier = 1;
+let nextLevelIndex = 0; // index of the next skill to unlock (0-based)
+
+const LEVELS = [
+  { threshold: 10,    mult: 2,  name: "Double AYO",   desc: "Each press counts as ×2" },
+  { threshold: 100,   mult: 4,  name: "Quad AYO",     desc: "Each press counts as ×4" },
+  { threshold: 500,   mult: 7,  name: "Sevenfold AYO",desc: "Each press counts as ×7" },
+  { threshold: 1000,  mult: 10, name: "Deca AYO",     desc: "Each press counts as ×10" },
+  { threshold: 2000,  mult: 15, name: "AYO Master",   desc: "You are the AYO master" }
+];
+
+/* ---------- Render unlocked skills as a card stack (latest on top) ---------- */
+function renderSkills() {
+  skillsListEl.innerHTML = '';
+  let hasUnlocked = false;
+
+  if (nextLevelIndex === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'skill-empty';
+    empty.textContent = 'No skills unlocked yet';
+    skillsListEl.appendChild(empty);
+    skillsListEl.style.removeProperty('--stack-count');
+    return;
+  }
+
+  hasUnlocked = true;
+  skillsListEl.style.setProperty('--stack-count', nextLevelIndex);
+
+  // i = 0 (oldest) at bottom, i = nextLevelIndex-1 (latest) on top
+  for (let i = 0; i < nextLevelIndex; i++) {
+    const lvl = LEVELS[i];
+
+    const item = document.createElement('div');
+    item.className = 'skill-item';
+    item.style.setProperty('--i', i);
+    item.innerHTML = `
+      <div class="skill-info">
+        <span class="skill-layer">Layer ${i + 1}</span>
+        <span class="skill-name">${lvl.name}</span>
+        <span class="skill-desc">${lvl.desc}</span>
+      </div>
+      <div class="skill-meta">
+        <span class="skill-status">UNLOCKED</span>
+        <span class="skill-mult">×${lvl.mult}</span>
+      </div>
+    `;
+    skillsListEl.appendChild(item);
+  }
+}
+
+/* ---------- Update HUD ---------- */
+function updateStats() {
+  pressCountEl.textContent = pressCount;
+  multiplierEl.textContent = `×${currentMultiplier}`;
+  totalAyoEl.textContent = totalAyo;
+}
+
+/* ---------- Spawn AYO overlays — count equals current multiplier ---------- */
+function spawnAYO() {
+  for (let m = 0; m < currentMultiplier; m++) {
+    playSwishSound();
+
+    const el = document.createElement('div');
+    el.className = 'ayo-overlay';
+    el.textContent = 'AYO';
+
+    const endTop = Math.random() * 50 + 20;
+    const endLeft = Math.random() * 80 + 10;
+    const endRot = Math.random() * 60 - 30;
+    const scale = 0.9 + Math.random() * 0.4;
+    const startRot = Math.random() * 40 - 20;
+
+    el.style.top = endTop + '%';
+    el.style.left = endLeft + '%';
+    el.style.transform = `translate(-50%, 120vh) rotate(${startRot}deg)`;
+
+    field.appendChild(el);
+
+    void el.offsetHeight;
+
+    el.style.transform = `translate(-50%, -50%) rotate(${endRot}deg) scale(${scale})`;
+    el.classList.add('visible');
+
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transform = `translate(-50%, -50%) rotate(${endRot}deg) scale(${scale}) translateY(40px)`;
+      setTimeout(() => el.remove(), 600);
+    }, 1500);
+  }
+}
+
+/* ---------- Big master popup ---------- */
+function showMasterPopup() {
+  document.getElementById('masterTitle').textContent = "YOU'RE THE AYO MASTER";
+  document.getElementById('masterDesc').textContent = "You've unlocked every skill.";
+  masterPopup.classList.add('active');
+  playVictorySound();
+}
+
+keepAyoingBtn.addEventListener('click', () => {
+  masterPopup.classList.remove('active');
+});
+
+/* ---------- Small bottom toast (regular skills only) ---------- */
+function showUnlockToast(index) {
+  const lvl = LEVELS[index];
+
+  playUnlockSound();
+
+  document.getElementById('toastTitle').textContent = "SKILL UNLOCKED!";
+  document.getElementById('toastDesc').textContent = `${lvl.name} — ${lvl.desc}`;
+
+  unlockToast.classList.add('active');
+  setTimeout(() => unlockToast.classList.remove('active'), 4500);
+}
+
+function unlockSkill(index) {
+  const lvl = LEVELS[index];
+  currentMultiplier = lvl.mult;
+
+  // Button gets bigger and glows more
+  btnWrap.className = `btn-container lvl-${index + 1}`;
+  btn.className = `ayo-btn glow-${index + 1}`;
+
+  if (index === LEVELS.length - 1) {
+    showMasterPopup();
+  } else {
+    showUnlockToast(index);
+  }
+
+  renderSkills();
+}
+
+function checkLevelUp() {
+  let didUnlock = false;
+  while (nextLevelIndex < LEVELS.length && pressCount >= LEVELS[nextLevelIndex].threshold) {
+    unlockSkill(nextLevelIndex);
+    nextLevelIndex++;
+    didUnlock = true;
+  }
+  if (didUnlock) {
+    renderSkills();
+  }
+}
+
+/* ---------- Sound pools (rapid presses stack instead of restarting) ---------- */
+function createSoundPool(src, count) {
+  const pool = [];
+  for (let i = 0; i < count; i++) {
+    const a = new Audio(src);
+    a.preload = 'auto';
+    pool.push(a);
+  }
+  let idx = 0;
+  return function play() {
+    const a = pool[idx];
+    idx = (idx + 1) % pool.length;
+    a.currentTime = 0;
+    a.play().catch(() => {}); // ignore autoplay-block errors
+  };
+}
+
+const playPressSound   = createSoundPool('button-press.mp3',   8);
+const playUnlockSound  = createSoundPool('unlock.mp3',         8);
+const playVictorySound = createSoundPool('victory.mp3',        4);
+const playSwishSound   = createSoundPool('swish.mp3',         20);
+
+/* ---------- Button click ---------- */
+btn.addEventListener('click', () => {
+  playPressSound();
+  // Press count is multiplied too (accelerates unlocking)
+  pressCount += currentMultiplier;
+  totalAyo += currentMultiplier;
+  updateStats();
+  spawnAYO(); // spawns `currentMultiplier` AYO overlays
+  checkLevelUp();
+});
+
+/* ---------- Dark / Light mode ---------- */
+function setTheme(dark) {
+  if (dark) {
+    document.documentElement.classList.add('dark');
+    themeToggle.checked = true;
+    localStorage.setItem('theme', 'dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+    themeToggle.checked = false;
+    localStorage.setItem('theme', 'light');
+  }
+}
+
+const saved = localStorage.getItem('theme');
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+setTheme(saved === null ? prefersDark : saved === 'dark');
+
+themeToggle.addEventListener('change', () => {
+  setTheme(themeToggle.checked);
+});
+
+// Year
+document.getElementById('year').textContent = new Date().getFullYear();
+
+// Initialize
+renderSkills();
+updateStats();
+</script>
+
+</body>
+</html>
