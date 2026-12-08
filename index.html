@@ -421,6 +421,7 @@ button.ayo-btn:disabled {
   inset: 0;
   pointer-events: none;
   z-index: -1;
+  contain: layout paint;
 }
 
 .ayo-overlay {
@@ -434,6 +435,7 @@ button.ayo-btn:disabled {
   text-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   white-space: nowrap;
   user-select: none;
+  will-change: transform, opacity;
 
   background: var(--glass-bg);
   backdrop-filter: blur(16px) saturate(160%);
